@@ -13,6 +13,7 @@
 #   cd_stream.sv     -> CD support out of scope until M6+          (docs/05)
 #   save_slot.sv     -> saves out of scope until M5/M6             (docs/05)
 
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) cheat_lookup16.sv ]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) jaguar_top.sv ]
 # Stage B SRAM cache
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) sram_cache.sv ]

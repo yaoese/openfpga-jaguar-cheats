@@ -2,12 +2,14 @@
   "core": {
     "magic": "APF_VER_1",
     "metadata": {
-      "platform_ids": ["jaguar"],
-      "shortname": "Jaguar",
-      "description": "Atari Jaguar. Ported from Jaguar_MiSTer (Torlus / ElectronAsh / Kitrinx / GreyRogue).",
+      "platform_ids": [
+        "jaguar"
+      ],
+      "shortname": "JaguarCheats",
+      "description": "Atari Jaguar. Ported from Jaguar_MiSTer (Torlus / ElectronAsh / Kitrinx / GreyRogue). (cheats mod)",
       "author": "mmnbass",
       "url": "https://github.com/mmnbass/openfpga-Jaguar",
-      "version": "0.2.0",
+      "version": "0.2.0-cheats.1",
       "date_release": "2026-11-10"
     },
     "framework": {

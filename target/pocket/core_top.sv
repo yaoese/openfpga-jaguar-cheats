@@ -654,6 +654,8 @@ reg [2:0] cache_a_74 = 3'd7, cache_b_74 = 3'd6, cache_c_74 = 3'd4, cache_d_74 = 
 reg       sram_en_74 = 1'b0;   // off by default (the SRAM cache is shelved)
 // Controls: 0x40000018 L button key, 0x4000001C R button key
 // (0 *, 1 #, 2 '0', 3..11 '1'..'9'), 0x40000020 keypad modifier (1 = Select).
+reg [1:0]  cheat_mode = 2'd0;
+reg [15:0] cheat_switches = 16'd0;
 reg [3:0] lkey_74 = 4'd0, rkey_74 = 4'd1, xkey_74 = 4'd2;   // 0x40000024: X button key (12 = none)
 reg       kshift_74 = 1'b1;
 always @(posedge clk_74a) if (bridge_wr) begin
@@ -666,7 +668,59 @@ always @(posedge clk_74a) if (bridge_wr) begin
     if (bridge_addr == 32'h4000001C) rkey_74    <= bridge_wr_data[3:0];
     if (bridge_addr == 32'h40000020) kshift_74  <= bridge_wr_data[0];
     if (bridge_addr == 32'h40000024) xkey_74    <= bridge_wr_data[3:0];
+    // Cheats mod: 0x40000300 cheat mode, 0x40000400-0x4000043C per-cheat switches
+    if (bridge_addr == 32'h40000300) cheat_mode <= bridge_wr_data[1:0];
+    if (bridge_addr[31:6] == 26'h1000010) cheat_switches[bridge_addr[5:2]] <= bridge_wr_data[0];
 end
+
+// =============================================================================
+// Cheats (cheats mod)
+// =============================================================================
+// cheat_mode[0] = cheats on, cheat_mode[1] = use the per-cheat switches
+// (per-game menu), otherwise every code in the loaded file is active.
+// The cheat file is data slot 12 at 0x50000000, matched by address.
+    wire        cheat_wr;
+    wire [27:0] cheat_addr;
+    wire [7:0]  cheat_dout;
+
+data_loader #(
+    .ADDRESS_MASK_UPPER_4   ( 4'h5 )
+) cheat_loader (
+    .clk_74a                ( clk_74a ),
+    .clk_memory             ( clk_sys ),
+    .bridge_wr              ( bridge_wr ),
+    .bridge_endian_little   ( bridge_endian_little ),
+    .bridge_addr            ( bridge_addr ),
+    .bridge_wr_data         ( bridge_wr_data ),
+    .write_en               ( cheat_wr ),
+    .write_addr             ( cheat_addr ),
+    .write_data             ( cheat_dout )
+);
+
+    wire [15:0] cheat_group_en = cheat_mode[1] ? cheat_switches : 16'hFFFF;
+    wire [15:0] cheat_group_en_s;
+    wire        cheats_enabled_s;
+synch_3 #(.WIDTH(17)) s_cheats ({cheat_group_en, cheat_mode[0]}, {cheat_group_en_s, cheats_enabled_s}, clk_sys);
+
+    wire         gg_reset;
+    wire [128:0] gg_code;
+
+cheat_manager #(
+    .MAX_CODES  ( 64 ),
+    .RESET_WAIT ( 300 )     // CODES_RAM clears 256 entries
+) cheat_manager (
+    .clk          ( clk_sys ),
+    .wr           ( cheat_wr ),
+    .addr         ( cheat_addr ),
+    .din          ( cheat_dout ),
+    .clear        ( 1'b0 ),
+    .hold         ( 1'b0 ),
+    .group_en     ( cheat_group_en_s ),
+    .gg_reset     ( gg_reset ),
+    .gg_code      ( gg_code ),
+    .stored_count (),
+    .active_count ()
+);
 reg [2:0] cache_a_s1 = 3'd7, cache_a_s = 3'd7, cache_b_s1 = 3'd6, cache_b_s = 3'd6;
 reg [2:0] cache_c_s1 = 3'd4, cache_c_s = 3'd4, cache_d_s1 = 3'd5, cache_d_s = 3'd5;
 reg       sram_en_s1 = 1'b0, sram_en_s = 1'b0;
@@ -768,6 +822,11 @@ jaguar_top jaguar_top (
     .bios_wr            ( bios_wr ),
     .bios_addr          ( bios_addr ),
     .bios_data          ( bios_data ),
+
+    // Cheats (cheats mod)
+    .gg_reset           ( gg_reset ),
+    .gg_en              ( cheats_enabled_s ),
+    .gg_code            ( gg_code ),
     .download_active    ( download_active_s ),
 
     // SDRAM (docs/04 Stage A: ch1 Jaguar DRAM + ch2 cart/BIOS on one chip)

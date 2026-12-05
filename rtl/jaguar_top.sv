@@ -93,6 +93,11 @@ module jaguar_top #(
     // Cartridge EEPROM save, port B of the backing RAM (clk_sys). Word
     // address; data is the 16-bit EEPROM word as the console sees it.
     // Written from the APF save slot at load, read back when APF unloads it.
+    // Cheats (cheats mod): MiSTer .gg codes on the 68000 data bus
+    input  wire         gg_reset,
+    input  wire         gg_en,
+    input  wire [128:0] gg_code,
+
     input  wire        save_wr,
     input  wire [9:0]  save_waddr,
     input  wire [15:0] save_wdata,
@@ -632,8 +637,22 @@ jaguar jaguar_inst (
 
 // Cheat-engine bypass: pass m68k_bus_do straight back as the CPU's data input,
 // with the same single m68k_clk-gated register upstream uses.
+// Cheats mod: the 68000 read data goes through the block-RAM code table
+// (cheat_lookup16.sv) before the same m68k_clk register, as upstream does.
+wire [15:0] m68k_genie_do;
+CODES_RAM #(.INDEX_W(8)) codes (
+    .clk       ( clk_sys ),
+    .reset     ( gg_reset ),
+    .enable    ( gg_en ),
+    .available (),
+    .code      ( gg_code ),
+    .addr_in   ( {m68k_addr, 1'b0} ),
+    .data_in   ( m68k_bus_do ),
+    .data_out  ( m68k_genie_do )
+);
+
 always @(posedge clk_sys)
-    if (m68k_clk) m68k_data <= m68k_bus_do;
+    if (m68k_clk) m68k_data <= m68k_genie_do;
 
 
 // =============================================================================

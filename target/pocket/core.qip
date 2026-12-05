@@ -6,6 +6,7 @@ set_global_assignment -name SDC_FILE           [file join $::quartus(qip_path) c
 
 # ROM / BIOS loading from the APF bridge (MIT, from agg23/openfpga-SNES)
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) data_loader.sv ]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) cheat_manager.sv ]
 
 # CE-domain -> pixel-clock bridge (docs/06)
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) jaguar_video.sv ]

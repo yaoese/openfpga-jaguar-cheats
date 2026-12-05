@@ -32,6 +32,18 @@
         ],
         "address": "0x30000000",
         "size_maximum": "0x800"
+      },
+      {
+        "name": "Cheats",
+        "id": 12,
+        "required": false,
+        "parameters": "0xD",
+        "nonvolatile": true,
+        "extensions": [
+          "gg"
+        ],
+        "size_maximum": "0x400",
+        "address": "0x50000000"
       }
     ]
   }
